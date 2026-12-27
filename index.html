@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sanal Kütüphanem</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#18110d" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- GİRİŞ / KAYIT -->
+  <div id="authModal" class="auth-backdrop">
+    <div class="auth-card">
+      <div class="brand-badge">SANAL KÜTÜPHANEM</div>
+      <h1 id="authHeading">Sanal Kütüphanem</h1>
+      <p id="authSubtitle" class="hint">Hesabını aç; raflarını ve katalog kartlarını sıfırdan oluştur.</p>
+
+      <div class="auth-tabs">
+        <button id="authTabLogin" class="tab active" type="button">Giriş Yap</button>
+        <button id="authTabRegister" class="tab" type="button">Kayıt Ol</button>
+      </div>
+
+      <form id="authForm" class="form">
+        <label>
+          <span id="lblAuthUser">Kullanıcı Adı</span>
+          <input id="authUsername" type="text" required minlength="2" placeholder="fatih" />
+        </label>
+        <label>
+          <span id="lblAuthPass">Şifre / PIN</span>
+          <input id="authPassword" type="password" required minlength="4" placeholder="••••" />
+        </label>
+        <button id="authSubmitBtn" class="btn primary" type="submit">Giriş Yap</button>
+        <p id="authError" class="auth-error hidden"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ANA UYGULAMA -->
+  <div id="appShell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo">Sanal Kütüphanem</span>
+        <span class="sep">/</span>
+        <select id="shelfFilterSelect" class="top-select"></select>
+        <select id="statusFilterSelect" class="top-select"></select>
+        <input id="searchInput" class="top-search" type="search" />
+      </div>
+
+      <div class="topbar-right">
+        <div class="goal-box">
+          <span id="lblGoal">HEDEF</span>
+          <strong id="goalText">0 / 10</strong>
+          <button id="goalEditBtn" class="btn mini" type="button">Hedef</button>
+        </div>
+        <button id="viewModeBtn" class="btn mini" type="button">Geniş Görünüm</button>
+        <button id="addBookOpenBtn" class="btn primary mini" type="button">+ Kitap Ekle</button>
+        <span class="user-pill">
+          <strong id="activeUserLabel"></strong>
+          <button id="logoutBtn" class="btn mini" type="button">Çıkış</button>
+        </span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <main id="wallViewport" class="wall-viewport evening depth-3d">
+        <div id="wallStage" class="wall-stage">
+          <div id="wallLayers" class="wall-layers"></div>
+
+          <!-- Raftan Çekilen Kitap Vitrini -->
+          <div id="pulledShowcase" class="pulled-showcase hidden">
+            <div id="pulledCover" class="pulled-cover">
+              <div class="pulled-frame">
+                <div id="pulledTitle" class="pulled-title"></div>
+                <div id="pulledAuthor" class="pulled-author"></div>
+              </div>
+            </div>
+            <div class="pulled-actions">
+              <button id="openCardFromPullBtn" class="btn primary mini" type="button">Katalog Kartı</button>
+              <button id="shareStoryBtn" class="btn mini" type="button">PNG Story</button>
+              <button id="returnBookBtn" class="btn mini" type="button">Rafa Bırak</button>
+            </div>
+          </div>
+
+          <!-- Alt Masa & Çift Banker Lambası -->
+          <div class="desk-bar">
+            <div class="banker-lamp lamp-left" data-lamp>
+              <div class="lamp-shade"></div>
+              <div class="lamp-stem"></div>
+              <div class="lamp-base"></div>
+            </div>
+
+            <div class="desk-center">
+              <div class="desk-stack">
+                <span class="stack-book b1"></span>
+                <span class="stack-book b2"></span>
+                <span class="stack-book b3"></span>
+              </div>
+              <div class="desk-hint" id="deskHint"></div>
+            </div>
+
+            <div class="desk-actions">
+              <button id="undoShelfBtn" class="btn mini" type="button" disabled>← Geri</button>
+              <button id="redoShelfBtn" class="btn mini" type="button" disabled>İleri →</button>
+              <button id="resetShelvesBtn" class="btn mini" type="button">Varsayılan</button>
+            </div>
+
+            <div class="banker-lamp lamp-right" data-lamp>
+              <div class="lamp-shade"></div>
+              <div class="lamp-stem"></div>
+              <div class="lamp-base"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="hoverTooltip" class="hover-tooltip hidden"></div>
+      </main>
+
+      <!-- SAĞ ÇEKMECE -->
+      <aside class="side-drawer">
+        <div class="drawer-tabs">
+          <button class="tab active" data-drawer="shelves" type="button">Raflar</button>
+          <button class="tab" data-drawer="settings" type="button">Ayarlar</button>
+          <button class="tab" data-drawer="backup" type="button">Yedek</button>
+        </div>
+
+        <section id="drawer-shelves" class="drawer-content">
+          <h2 id="lblShelvesTitle">Raf Katları</h2>
+          <p class="hint" id="lblShelvesHint"></p>
+
+          <form id="shelfForm" class="form">
+            <label>
+              <span id="lblShelfName">Raf Adı</span>
+              <input id="shelfLabelInput" type="text" required />
+            </label>
+            <div class="row-2">
+              <label>
+                <span id="lblTier">Kat</span>
+                <select id="shelfTierSelect">
+                  <option value="upper"></option>
+                  <option value="lower"></option>
+                </select>
+              </label>
+              <label>
+                <span id="lblTone">Ahşap Tonu</span>
+                <select id="shelfToneSelect">
+                  <option value="walnut"></option>
+                  <option value="mahogany"></option>
+                  <option value="oak"></option>
+                  <option value="ebony"></option>
+                </select>
+              </label>
+            </div>
+            <button class="btn primary" type="submit" id="addShelfBtn">+ Raf Ekle</button>
+          </form>
+
+          <div id="shelfList" class="shelf-list"></div>
+          <p id="shelfMsg" class="msg hidden"></p>
+        </section>
+
+        <section id="drawer-settings" class="drawer-content hidden">
+          <h2 id="lblSettingsTitle">Ayarlar</h2>
+          <div class="form">
+            <label>
+              <span id="lblLang">Dil / Language</span>
+              <select id="langSelect">
+                <option value="tr">Türkçe</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+
+            <label class="check-row">
+              <input id="cfgParallax" type="checkbox" checked />
+              <span id="lblCfgParallax">Parallax Derinlik</span>
+            </label>
+
+            <label class="check-row">
+              <input id="cfgEvening" type="checkbox" checked />
+              <span id="lblCfgEvening">Akşam / Banker Lambası</span>
+            </label>
+
+            <label class="check-row">
+              <input id="cfgDepth3D" type="checkbox" checked />
+              <span id="lblCfgDepth3D">3D Cilt & Perspektif Derinliği</span>
+            </label>
+
+            <label class="check-row">
+              <input id="cfgFillers" type="checkbox" checked />
+              <span id="lblCfgFillers">Boş Raflarda Dekoratif Ciltler</span>
+            </label>
+
+            <div class="settings-divider"></div>
+            <h3 class="sub-title" id="lblAudioTitle">Ses Ayarları</h3>
+
+            <label class="check-row">
+              <input id="cfgSfxEnabled" type="checkbox" checked />
+              <span id="lblCfgSfx">Hover & Buton Sesleri</span>
+            </label>
+
+            <label>
+              <span id="lblSfxVol">Efekt Sesi</span>
+              <input id="cfgSfxVol" type="range" min="0" max="100" value="45" />
+            </label>
+
+            <label class="check-row">
+              <input id="cfgMusicEnabled" type="checkbox" checked />
+              <span id="lblCfgMusic">Klasik Fon Müziği (Yavaş)</span>
+            </label>
+
+            <label>
+              <span id="lblMusicVol">Müzik Sesi</span>
+              <input id="cfgMusicVol" type="range" min="0" max="100" value="22" />
+            </label>
+          </div>
+          <div class="mini-stats" id="readingSummary"></div>
+        </section>
+
+        <section id="drawer-backup" class="drawer-content hidden">
+          <h2 id="lblBackupTitle">Yedekleme</h2>
+          <div class="form">
+            <label>
+              <span id="lblImportMode">JSON Yükleme Modu</span>
+              <select id="importModeSelect">
+                <option value="replace"></option>
+                <option value="merge"></option>
+              </select>
+            </label>
+          </div>
+          <div class="stack">
+            <button id="exportJsonBtn" class="btn primary" type="button">sanal-kutuphanem.json İndir</button>
+            <label class="btn">
+              <span id="lblImportBtn">JSON Yedek Yükle</span>
+              <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+            </label>
+            <button id="clearAccountBtn" class="btn danger" type="button">Hesabı Sıfırla</button>
+          </div>
+
+          <div class="settings-divider"></div>
+          <h3 class="sub-title" id="lblShareTitle">Paylaşım & Bulut</h3>
+          <div class="stack">
+            <button id="copyShowcaseBtn" class="btn" type="button">Salt-Okunur Vitrin Linki Kopyala</button>
+            <button id="syncCloudBtn" class="btn primary" type="button">Bulutla Eşitle (Supabase)</button>
+          </div>
+          <p class="hint" id="lblCloudHint" style="margin-top:8px">
+            Bulut için <code>app.js</code> başındaki <code>SUPABASE_URL</code> ve <code>SUPABASE_ANON_KEY</code> alanlarını doldur.
+          </p>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- CATALOGUE CARD MODAL -->
+  <div id="cardModal" class="card-backdrop hidden">
+    <div class="catalogue-card">
+      <div class="card-header">
+        <span id="cardNumber" class="card-no">No. 01</span>
+        <span id="cardHeaderTitle" class="card-title">KATALOG KARTI</span>
+        <button id="closeCardBtn" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <form id="cardForm" class="card-body">
+        <input type="hidden" id="cardBookId" />
+
+        <div class="cover-col">
+          <div id="coverPreview" class="cover-preview">
+            <div class="cover-inner-frame">
+              <span id="coverPlaceholder">Kapak Yükle</span>
+            </div>
+          </div>
+          <label class="btn mini upload-btn">
+            <span id="lblUploadCover">Kapak Yükle</span>
+            <input id="coverFileInput" type="file" accept="image/*" hidden />
+          </label>
+          <button id="clearCoverBtn" class="btn mini" type="button">Kapağı Kaldır</button>
+          <label class="mini-label">
+            <span id="lblSpineColor">Sırt Rengi</span>
+            <input id="cardColor" type="color" value="#6b2725" />
+          </label>
+
+          <div class="isbn-box">
+            <input id="isbnInput" type="text" placeholder="ISBN" />
+            <button id="isbnFetchBtn" class="btn mini" type="button">ISBN</button>
+          </div>
+        </div>
+
+        <div class="meta-col">
+          <div class="line-field">
+            <label id="lblTitle" for="cardTitle">Başlık</label>
+            <input id="cardTitle" type="text" required />
+          </div>
+
+          <div class="line-field">
+            <label id="lblAuthor" for="cardAuthor">Yazar</label>
+            <input id="cardAuthor" type="text" required />
+          </div>
+
+          <div class="meta-grid-2">
+            <div class="line-field">
+              <label id="lblStarted" for="cardStarted">Başlangıç</label>
+              <input id="cardStarted" type="date" />
+            </div>
+            <div class="line-field">
+              <label id="lblFinished" for="cardFinished">Bitiş</label>
+              <input id="cardFinished" type="date" />
+            </div>
+          </div>
+
+          <div class="pages-row">
+            <span id="lblPages">Sayfa</span>
+            <input id="cardReadPages" type="number" min="0" value="0" />
+            <span id="lblOf">/</span>
+            <input id="cardTotalPages" type="number" min="1" value="320" />
+            <div class="progress-track"><div id="cardProgressBar" class="progress-fill"></div></div>
+            <strong id="cardProgressPct">0%</strong>
+          </div>
+
+          <div class="status-row">
+            <span id="lblStatus">Durum</span>
+            <div class="seg-group" id="statusGroup">
+              <button type="button" class="seg-btn" data-status="to-read"></button>
+              <button type="button" class="seg-btn" data-status="reading"></button>
+              <button type="button" class="seg-btn" data-status="finished"></button>
+            </div>
+          </div>
+
+          <div class="genre-row">
+            <span id="lblGenre">Tür</span>
+            <div class="genre-pills" id="genrePills">
+              <button type="button" class="pill" data-genre="Fiction"></button>
+              <button type="button" class="pill" data-genre="Non-fiction"></button>
+              <button type="button" class="pill" data-genre="Poetry"></button>
+              <button type="button" class="pill" data-genre="History"></button>
+              <button type="button" class="pill" data-genre="Philosophy"></button>
+              <button type="button" class="pill" data-genre="Science"></button>
+              <button type="button" class="pill" data-genre="Biography"></button>
+              <button type="button" class="pill" data-genre="Essays"></button>
+            </div>
+          </div>
+
+          <div class="extra-row">
+            <div class="line-field">
+              <label id="lblShelfField" for="cardShelf">Raf</label>
+              <select id="cardShelf"></select>
+            </div>
+            <div class="rating-box">
+              <span id="lblRating">Puan</span>
+              <div id="ratingStars" class="stars"></div>
+            </div>
+            <div class="dots-box" id="dotSwatches"></div>
+          </div>
+
+          <div class="meta-grid-2">
+            <div class="line-field">
+              <label id="lblLoanedTo" for="cardLoanedTo">Ödünç Verilen</label>
+              <input id="cardLoanedTo" type="text" />
+            </div>
+            <div class="line-field">
+              <label id="lblQuotePage" for="cardQuotePage">Alıntı Sayfası</label>
+              <input id="cardQuotePage" type="text" />
+            </div>
+          </div>
+
+          <div class="line-field">
+            <label id="lblNotes" for="cardNotes">Notlar / Alıntılar</label>
+            <textarea id="cardNotes" rows="3"></textarea>
+          </div>
+        </div>
+      </form>
+
+      <div class="card-footer">
+        <button id="deleteCardBtn" class="btn danger hidden" type="button">Sil</button>
+        <div class="footer-right">
+          <button id="cancelCardBtn" class="btn" type="button">İptal</button>
+          <button id="saveCardBtn" class="btn primary" type="button">Rafa Koy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
